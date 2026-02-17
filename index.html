@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroAffirm | Cognitive Architecture System</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        
+        /* Custom Animations */
+        @keyframes breathe {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.1); opacity: 0.5; }
+        }
+        .animate-breathe {
+            animation: breathe 8s infinite ease-in-out;
+        }
+        
+        .no-select {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+        
+        .dark .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+        const apiKey = ""; // API Key injected by environment
+
+        // --- ICONS (Inline SVGs for single-file portability) ---
+        const Icons = {
+            Sun: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>,
+            Moon: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>,
+            Zap: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>,
+            Heart: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>,
+            Shield: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>,
+            User: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            Settings: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.35a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>,
+            RefreshCw: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M3 21v-5h5"/></svg>,
+            CheckCircle2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>,
+            Brain: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.5A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.5A2.5 2.5 0 0 0 14.5 2Z"/></svg>,
+            Info: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>,
+            X: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>,
+            Sparkles: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 5H5"/><path d="M5 7h4"/><path d="M3 5h2"/></svg>,
+            Volume2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>,
+            Loader2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="animate-spin" {...props}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+        };
+
+        // --- GEMINI API HELPERS ---
+        
+        async function callGemini(systemPrompt, userPrompt) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            // Retry logic with exponential backoff
+            const maxRetries = 5;
+            let attempt = 0;
+            let delay = 1000;
+
+            while (attempt < maxRetries) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userPrompt }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] },
+                            generationConfig: { responseMimeType: "application/json" }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
+                    
+                    const data = await response.json();
+                    const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
+                    return JSON.parse(text);
+
+                } catch (e) {
+                    console.warn(`Attempt ${attempt + 1} failed:`, e);
+                    attempt++;
+                    if (attempt === maxRetries) throw e;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        }
+
+        async function callGeminiTTS(text, voiceName = "Kore") {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: text }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: {
+                                voiceConfig: {
+                                    prebuiltVoiceConfig: { voiceName: voiceName }
+                                }
+                            }
+                        }
+                    })
+                });
+
+                if (!response.ok) throw new Error("TTS Failed");
+                const data = await response.json();
+                const audioContent = data.candidates[0].content.parts[0].inlineData.data;
+                
+                // Convert base64 to blob and play
+                const audioBytes = Uint8Array.from(atob(audioContent), c => c.charCodeAt(0));
+                
+                // PCM to WAV header logic (simplified for standard 24kHz output of Gemini)
+                // Note: Real conversion is complex, but often browsers can play raw if wrapped or using AudioContext.
+                // For simplicity in a single file, we will use AudioContext to decode the PCM data.
+                
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                
+                // 24kHz is standard for Gemini TTS, mono
+                const audioBuffer = await audioCtx.decodeAudioData(audioBytes.buffer);
+                
+                const source = audioCtx.createBufferSource();
+                source.buffer = audioBuffer;
+                source.connect(audioCtx.destination);
+                source.start(0);
+
+            } catch (e) {
+                console.error("TTS Error", e);
+            }
+        }
+
+        // --- DATABASE (Same as before) ---
+        const AFFIRMATION_DB = {
+            morning: {
+                id: 'morning',
+                title: 'Phase I: Awakening Protocol',
+                icon: <Icons.Sun className="w-5 h-5" />,
+                color: 'from-amber-400 to-orange-500',
+                btnColor: 'bg-orange-500',
+                textColor: 'text-amber-900',
+                description: 'Optimized for the Cortisol Awakening Response (CAR). Focuses on intentionality and fresh starts.',
+                items: [
+                "Today is a new opportunity to grow and learn.",
+                "I am well-rested and excited for the day.",
+                "I wake up with a peaceful mind and a grateful heart.",
+                "Today, I choose joy over worry.",
+                "I am ready to experience this day with love and light.",
+                "My mind is clear, focused, and ready for the day's tasks.",
+                "I am optimistic because today is a new day.",
+                "I welcome the fresh possibilities that this morning brings.",
+                "I am in charge of how I feel and I choose to feel happy.",
+                "I leave yesterday’s worries in the past; today is a fresh start.",
+                "I move through the day with a steady pace.",
+                "I create momentum with small wins.",
+                "I am awake, aware, and alive.",
+                "I choose to make today a masterpiece.",
+                "I start the day with a clean slate."
+                ]
+            },
+            anxiety: {
+                id: 'anxiety',
+                title: 'Phase II: Cognitive Restructuring',
+                icon: <Icons.Shield className="w-5 h-5" />,
+                color: 'from-emerald-400 to-teal-500',
+                btnColor: 'bg-teal-600',
+                textColor: 'text-emerald-900',
+                description: 'Grounding techniques for anxiety & stress. Designed to downregulate the amygdala.',
+                items: [
+                "I am safe and protected in this moment.",
+                "I am in control of my thoughts and emotions.",
+                "I breathe in peace, and I exhale tension.",
+                "Anxiety is just a feeling, and I can choose to let it go.",
+                "At this moment, I am relaxed.",
+                "I release the need to worry about things beyond my control.",
+                "This feeling is only temporary.",
+                "I have survived my anxiety before and I will survive it again now.",
+                "The peace that I need is inside me.",
+                "I trust myself.",
+                "I am grounding myself in the present moment.",
+                "I am stronger than my panic.",
+                "I choose peace over panic.",
+                "I show up with kindness."
+                ]
+            },
+            identity: {
+                id: 'identity',
+                title: 'Phase III: Identity Architecture',
+                icon: <Icons.User className="w-5 h-5" />,
+                color: 'from-blue-400 to-indigo-500',
+                btnColor: 'bg-indigo-600',
+                textColor: 'text-blue-900',
+                description: 'Global Self-Integrity reinforcement using "I Am" assertions to fuse identity with positive traits.',
+                items: [
+                "I am perfect and complete just the way I am.",
+                "I am compassionate and warm to my body.",
+                "I love my body as it is today.",
+                "I give my body the respect it deserves.",
+                "I am comfortable in my own skin.",
+                "I am worthy of love and respect.",
+                "I am growing at my own pace.",
+                "I belong here.",
+                "I deserve to take up space.",
+                "I radiate love and positivity.",
+                "I am capable of achieving my goals.",
+                "I practice gratitude for all that I have.",
+                "I prioritize my rest and peace of mind.",
+                "I am enough, just as I am."
+                ]
+            },
+            career: {
+                id: 'career',
+                title: 'Phase IV: High Performance',
+                icon: <Icons.Zap className="w-5 h-5" />,
+                color: 'from-purple-400 to-fuchsia-500',
+                btnColor: 'bg-purple-600',
+                textColor: 'text-purple-900',
+                description: 'Abundance Theory application for career, wealth, and flow states.',
+                items: [
+                "I am capable of achieving my business goals and dreams.",
+                "I have the creativity and determination to overcome any challenge.",
+                "My work makes a difference in this world.",
+                "I attract opportunities and resources that help me thrive.",
+                "My mindset is my strongest asset.",
+                "I am open to new ideas and willing to take calculated risks.",
+                "Success and money come easily to me.",
+                "I focus on the value-generating parts of my work.",
+                "I handle workplace stress with grace and resilience.",
+                "I am a vital part of my team.",
+                "I define success on my terms.",
+                "Wealth and abundance flow to me."
+                ]
+            },
+            relationships: {
+                id: 'relationships',
+                title: 'Phase V: Interpersonal Neurobiology',
+                icon: <Icons.Heart className="w-5 h-5" />,
+                color: 'from-rose-400 to-pink-500',
+                btnColor: 'bg-rose-500',
+                textColor: 'text-rose-900',
+                description: 'Promoting Secure Attachment styles in parenting and relationships.',
+                items: [
+                "I am worthy of love.",
+                "I communicate my needs clearly and lovingly.",
+                "I listen with an open heart.",
+                "I am a secure base for myself and others.",
+                "I draw boundaries with love, not anger.",
+                "I release relationships that drain me.",
+                "I attract friends who support my growth.",
+                "My presence is a gift to those I love.",
+                "I am patient with myself and others.",
+                "I am allowed to ask for what I need.",
+                "I love myself, unconditionally.",
+                "I am safe in my relationships."
+                ]
+            },
+            sleep: {
+                id: 'sleep',
+                title: 'Phase VI: Sleep Protocol',
+                icon: <Icons.Moon className="w-5 h-5" />,
+                color: 'from-indigo-800 to-slate-900',
+                btnColor: 'bg-slate-700',
+                textColor: 'text-indigo-100',
+                description: 'Gratitude and relaxation to stimulate serotonin and facilitate Delta wave transition.',
+                items: [
+                "I embrace the gift of each new day.",
+                "I appreciate the simple pleasures in life.",
+                "Gratitude fills my heart and soul.",
+                "I am thankful for the love and support in my life.",
+                "I am calm.",
+                "I release the day.",
+                "My body is relaxed and I feel light.",
+                "I am ready to rest.",
+                "I drift into sleep with a smile.",
+                "Silence is my friend.",
+                "I am safe in the dark.",
+                "I trust the process of sleep.",
+                "All is well."
+                ]
+            }
+        };
+
+        // --- HELPER FUNCTIONS ---
+        const getBridgeVersion = (text) => {
+            if (text.startsWith("I am")) {
+                const random = Math.random();
+                if (random > 0.6) return text.replace("I am", "I am learning to be");
+                if (random > 0.3) return text.replace("I am", "I am open to being");
+                return text.replace("I am", "I am becoming");
+            }
+            if (text.startsWith("I have")) return text.replace("I have", "I am inviting");
+            if (text.startsWith("I choose")) return text.replace("I choose", "I am willing to choose");
+            if (text.startsWith("My")) return "I am observing that " + text.toLowerCase();
+            return "I am open to the idea that " + text.toLowerCase();
+        };
+
+        const getCurrentBioRhythmPhase = () => {
+            const hour = new Date().getHours();
+            if (hour >= 5 && hour < 10) return 'morning';
+            if (hour >= 10 && hour < 13) return 'career';
+            if (hour >= 13 && hour < 17) return 'identity';
+            if (hour >= 17 && hour < 21) return 'relationships';
+            if (hour >= 21 || hour < 5) return 'sleep';
+            return 'anxiety'; // Fallback
+        };
+
+        // --- COMPONENTS ---
+
+        // Simple Toggle Switch
+        const Toggle = ({ active, onToggle, label }) => (
+            <div className="flex items-center gap-3 cursor-pointer group" onClick={onToggle}>
+                <span className={`text-sm font-medium transition-colors ${active ? 'text-indigo-600' : 'text-gray-500'}`}>{label}</span>
+                <div className={`w-12 h-6 rounded-full p-1 transition-all duration-300 ${active ? 'bg-indigo-500' : 'bg-gray-300'}`}>
+                    <div className={`w-4 h-4 rounded-full bg-white shadow-sm transform transition-all duration-300 ${active ? 'translate-x-6' : 'translate-x-0'}`} />
+                </div>
+            </div>
+        );
+
+        // Somatic Hold Button
+        const SomaticButton = ({ onHoldComplete, isHeld, progress, colorClass }) => {
+            return (
+                <div className="relative w-24 h-24 mx-auto no-select">
+                    {/* Ring Background */}
+                    <div className="absolute inset-0 rounded-full border-4 border-gray-200 opacity-30"></div>
+                    
+                    {/* Progress Ring */}
+                    <svg className="absolute inset-0 transform -rotate-90 w-full h-full pointer-events-none">
+                        <circle
+                            cx="48"
+                            cy="48"
+                            r="46"
+                            fill="transparent"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            className={`${colorClass} transition-all duration-75`}
+                            strokeDasharray="289"
+                            strokeDashoffset={289 - (289 * progress) / 100}
+                        />
+                    </svg>
+
+                    {/* Touch Area */}
+                    <div 
+                        className={`absolute inset-2 rounded-full flex items-center justify-center cursor-pointer transition-all duration-300 shadow-lg active:scale-95 ${isHeld ? 'scale-90 bg-gray-100' : 'bg-white hover:scale-105'}`}
+                        onMouseDown={onHoldComplete.start}
+                        onMouseUp={onHoldComplete.end}
+                        onMouseLeave={onHoldComplete.end}
+                        onTouchStart={onHoldComplete.start}
+                        onTouchEnd={onHoldComplete.end}
+                    >
+                        {progress >= 100 ? (
+                            <Icons.CheckCircle2 className={`w-8 h-8 ${colorClass}`} />
+                        ) : (
+                            <div className="text-center">
+                                <span className="block text-xs font-bold text-gray-400 uppercase tracking-widest">Hold</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Modal for Phase Selection
+        const PhaseSelector = ({ currentPhaseId, onSelect, onClose }) => {
+            return (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                    <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full max-h-[80vh] overflow-y-auto">
+                        <div className="p-4 border-b flex justify-between items-center sticky top-0 bg-white z-10">
+                            <h3 className="font-bold text-lg text-gray-800">Select Protocol</h3>
+                            <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full"><Icons.X className="w-5 h-5" /></button>
+                        </div>
+                        <div className="p-4 space-y-3">
+                            {Object.values(AFFIRMATION_DB).map((phase) => (
+                                <button 
+                                    key={phase.id}
+                                    onClick={() => onSelect(phase.id)}
+                                    className={`w-full p-4 rounded-xl flex items-center gap-4 transition-all text-left border-2 
+                                        ${currentPhaseId === phase.id ? 'border-indigo-500 bg-indigo-50' : 'border-transparent hover:bg-gray-50'}`}
+                                >
+                                    <div className={`p-3 rounded-full bg-gradient-to-br ${phase.color} text-white shadow-sm`}>
+                                        {phase.icon}
+                                    </div>
+                                    <div>
+                                        <div className="font-bold text-gray-800">{phase.title}</div>
+                                        <div className="text-xs text-gray-500 line-clamp-1">{phase.description}</div>
+                                    </div>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const App = () => {
+            // --- STATE ---
+            const [currentPhaseId, setCurrentPhaseId] = useState('morning');
+            const [bridgeMode, setBridgeMode] = useState(false);
+            const [currentAffirmation, setCurrentAffirmation] = useState("");
+            const [customBridge, setCustomBridge] = useState(""); // Stores custom bridge from API
+            const [isHolding, setIsHolding] = useState(false);
+            const [holdProgress, setHoldProgress] = useState(0);
+            const [isClaimed, setIsClaimed] = useState(false);
+            
+            // UI States
+            const [menuOpen, setMenuOpen] = useState(false);
+            const [infoOpen, setInfoOpen] = useState(false);
+            const [personalizeOpen, setPersonalizeOpen] = useState(false);
+            const [showBioMsg, setShowBioMsg] = useState(true);
+            
+            // Gemini Features
+            const [moodInput, setMoodInput] = useState("");
+            const [isGenerating, setIsGenerating] = useState(false);
+            const [deepDiveText, setDeepDiveText] = useState(null);
+            const [isDiving, setIsDiving] = useState(false);
+            const [isSpeaking, setIsSpeaking] = useState(false);
+
+            const holdTimerRef = useRef(null);
+
+            // --- INIT ---
+            useEffect(() => {
+                const bioPhase = getCurrentBioRhythmPhase();
+                setCurrentPhaseId(bioPhase);
+                const timer = setTimeout(() => setShowBioMsg(false), 5000);
+                return () => clearTimeout(timer);
+            }, []);
+
+            const phaseData = AFFIRMATION_DB[currentPhaseId];
+
+            const generateNewAffirmation = () => {
+                const items = phaseData.items;
+                let newItem = items[Math.floor(Math.random() * items.length)];
+                if (items.length > 1 && newItem === currentAffirmation) {
+                    const filtered = items.filter(i => i !== currentAffirmation);
+                    newItem = filtered[Math.floor(Math.random() * filtered.length)];
+                }
+                setCurrentAffirmation(newItem);
+                setCustomBridge(""); // Reset custom
+                setIsClaimed(false);
+                setHoldProgress(0);
+                setDeepDiveText(null);
+            };
+
+            // Initial Load
+            useEffect(() => {
+                generateNewAffirmation();
+            }, [currentPhaseId]);
+
+            // --- HOLD LOGIC ---
+            const startHold = () => { if (isClaimed) return; setIsHolding(true); };
+            const endHold = () => {
+                if (isClaimed) return;
+                setIsHolding(false);
+                setHoldProgress(0);
+                if (holdTimerRef.current) cancelAnimationFrame(holdTimerRef.current);
+            };
+
+            useEffect(() => {
+                if (isHolding && !isClaimed) {
+                    let startTime = Date.now();
+                    const duration = 2500;
+                    const animate = () => {
+                        const elapsed = Date.now() - startTime;
+                        const newProgress = Math.min((elapsed / duration) * 100, 100);
+                        setHoldProgress(newProgress);
+                        if (newProgress < 100) {
+                            holdTimerRef.current = requestAnimationFrame(animate);
+                        } else {
+                            setIsClaimed(true);
+                            setIsHolding(false);
+                            if (navigator.vibrate) navigator.vibrate([50, 50, 50]); 
+                        }
+                    };
+                    holdTimerRef.current = requestAnimationFrame(animate);
+                }
+                return () => { if (holdTimerRef.current) cancelAnimationFrame(holdTimerRef.current); };
+            }, [isHolding, isClaimed]);
+
+            // --- GEMINI ACTIONS ---
+
+            // 1. Mood Alchemist (Personalize)
+            const handlePersonalize = async () => {
+                if (!moodInput.trim()) return;
+                setIsGenerating(true);
+                try {
+                    const systemPrompt = `You are a Cognitive Behavioral Therapy (CBT) expert. The user will describe a specific emotion or struggle. You must generate a JSON object with two fields: "absolute" (a strong, identity-based "I am" affirmation) and "bridge" (a gentle, aspiring version using "I am learning" or "I am open to"). Keep them short, punchy, and soothing.`;
+                    
+                    const result = await callGemini(systemPrompt, moodInput);
+                    
+                    // Update state with custom generated content
+                    setCurrentAffirmation(result.absolute);
+                    setCustomBridge(result.bridge);
+                    
+                    setPersonalizeOpen(false);
+                    setMoodInput("");
+                    setIsClaimed(false);
+                    setHoldProgress(0);
+                    setDeepDiveText(null);
+                } catch (err) {
+                    console.error("Personalize failed", err);
+                    alert("Could not generate affirmation. Please try again.");
+                } finally {
+                    setIsGenerating(false);
+                }
+            };
+
+            // 2. Deep Dive (Contextual Expansion)
+            const handleDeepDive = async () => {
+                setIsDiving(true);
+                try {
+                    const currentText = bridgeMode && customBridge ? customBridge : (bridgeMode ? getBridgeVersion(currentAffirmation) : currentAffirmation);
+                    const systemPrompt = `You are a wise mentor. The user is focusing on this affirmation: "${currentText}". Generate a JSON object with one field: "insight". The insight should be a brief, 3-sentence grounding reflection explaining *why* this affirmation is valid and helpful. Use soothing second-person language ("You are...").`;
+                    
+                    const result = await callGemini(systemPrompt, "Expand on this affirmation.");
+                    setDeepDiveText(result.insight);
+                } catch (err) {
+                    console.error("Deep dive failed", err);
+                } finally {
+                    setIsDiving(false);
+                }
+            };
+
+            // 3. TTS
+            const handleSpeak = async () => {
+                if (isSpeaking) return;
+                setIsSpeaking(true);
+                const textToRead = bridgeMode && customBridge ? customBridge : (bridgeMode ? getBridgeVersion(currentAffirmation) : currentAffirmation);
+                await callGeminiTTS(textToRead);
+                setIsSpeaking(false);
+            };
+
+            // --- STYLES ---
+            const isSleepPhase = currentPhaseId === 'sleep';
+            const bgClass = isSleepPhase ? 'bg-slate-900' : 'bg-stone-50';
+            const cardBgClass = isSleepPhase ? 'bg-slate-800 border-slate-700 shadow-indigo-900/20' : 'bg-white border-stone-100 shadow-xl';
+            const textMainClass = isSleepPhase ? 'text-indigo-50' : 'text-stone-800';
+            const textMutedClass = isSleepPhase ? 'text-slate-400' : 'text-stone-500';
+
+            // Determine displayed text logic (Custom API bridge vs Standard algorithmic bridge)
+            const displayedText = bridgeMode 
+                ? (customBridge || getBridgeVersion(currentAffirmation))
+                : currentAffirmation;
+
+            return (
+                <div className={`min-h-screen ${bgClass} font-sans transition-colors duration-700 relative overflow-hidden flex flex-col`}>
+                    
+                    {/* Ambient Background */}
+                    <div className={`absolute inset-0 opacity-40 transition-all duration-1000 bg-gradient-to-br ${phaseData.color} blur-[150px] scale-150 transform translate-y-20 pointer-events-none`} />
+
+                    {/* Header */}
+                    <header className="relative z-10 px-6 py-6 flex justify-between items-center max-w-xl mx-auto w-full">
+                        <div className="flex items-center gap-2">
+                            <Icons.Brain className={`w-6 h-6 ${isSleepPhase ? 'text-indigo-400' : 'text-stone-800'}`} />
+                            <span className={`font-bold tracking-tight text-lg ${textMainClass}`}>NeuroAffirm</span>
+                        </div>
+                        <div className="flex gap-2">
+                            <button onClick={() => setPersonalizeOpen(true)} className={`p-2 rounded-full transition-colors flex items-center gap-2 px-3 ${isSleepPhase ? 'bg-indigo-900/50 hover:bg-indigo-800 text-indigo-200' : 'bg-white hover:bg-stone-100 text-stone-600 shadow-sm'}`}>
+                                <Icons.Sparkles className="w-4 h-4" />
+                                <span className="text-xs font-semibold">Mood Alchemist</span>
+                            </button>
+                            <button onClick={() => setMenuOpen(true)} className={`p-2 rounded-full transition-colors ${isSleepPhase ? 'hover:bg-slate-800 text-slate-300' : 'hover:bg-stone-200 text-stone-600'}`}>
+                                <Icons.Settings className="w-5 h-5" />
+                            </button>
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="flex-1 flex flex-col justify-center items-center px-6 relative z-10 w-full max-w-xl mx-auto pb-12">
+                        
+                        {/* Bio-Rhythm Badge */}
+                        <div className={`mb-6 px-4 py-1.5 rounded-full text-xs font-semibold uppercase tracking-wider flex items-center gap-2 shadow-sm backdrop-blur-md border transition-all duration-500
+                            ${isSleepPhase ? 'bg-indigo-950/50 border-indigo-800 text-indigo-300' : 'bg-white/60 border-white text-stone-500'}`}>
+                            {phaseData.icon}
+                            {phaseData.title.split(':')[0]}
+                        </div>
+
+                         {/* Bio-Rhythm Pop-up Message (Transient) */}
+                         {showBioMsg && (
+                            <div className="absolute top-20 animate-bounce text-xs font-medium text-center opacity-70 mb-4 px-4 py-2 rounded bg-black/10 backdrop-blur-sm">
+                                Protocol matched to your local time
+                            </div>
+                        )}
+
+                        {/* Affirmation Card */}
+                        <div className={`w-full rounded-3xl p-8 md:p-12 text-center transition-all duration-500 border relative overflow-hidden flex flex-col items-center ${cardBgClass}`}>
+                            {isClaimed && (
+                                <div className="absolute inset-0 pointer-events-none flex items-center justify-center z-0">
+                                    <div className="absolute inset-0 bg-green-500/5 mix-blend-overlay" />
+                                </div>
+                            )}
+
+                            {/* Speaker Icon */}
+                            <button 
+                                onClick={handleSpeak}
+                                disabled={isSpeaking}
+                                className={`absolute top-6 right-6 p-2 rounded-full transition-all ${isSpeaking ? 'animate-pulse bg-indigo-100 text-indigo-600' : (isSleepPhase ? 'text-slate-500 hover:text-indigo-300' : 'text-stone-300 hover:text-stone-500')}`}
+                            >
+                                <Icons.Volume2 className="w-5 h-5" />
+                            </button>
+
+                            <div className="min-h-[160px] flex items-center justify-center w-full z-10">
+                                <h1 className={`font-serif text-3xl md:text-4xl leading-tight transition-all duration-500 ${isClaimed ? 'scale-105 ' + (isSleepPhase ? 'text-indigo-200' : 'text-stone-900') : textMainClass}`}>
+                                    "{displayedText}"
+                                </h1>
+                            </div>
+
+                            <div className="mt-8 flex flex-col items-center gap-6 w-full z-10">
+                                {/* Somatic Button */}
+                                <div className="relative">
+                                    <SomaticButton 
+                                        onHoldComplete={{ start: startHold, end: endHold }} 
+                                        isHeld={isHolding} 
+                                        progress={holdProgress}
+                                        colorClass={isSleepPhase ? 'text-indigo-400' : 'text-stone-400'}
+                                    />
+                                    <p className={`mt-4 text-xs font-medium uppercase tracking-widest ${textMutedClass} ${isClaimed ? 'opacity-0' : 'opacity-100'} transition-opacity`}>
+                                        Hold to Neuro-Link
+                                    </p>
+                                </div>
+
+                                {/* Deep Dive & Next Actions (Only after claiming) */}
+                                {isClaimed && (
+                                    <div className="flex flex-col gap-3 w-full animate-fade-in-up">
+                                        {deepDiveText ? (
+                                            <div className={`text-left p-4 rounded-xl text-sm leading-relaxed border ${isSleepPhase ? 'bg-slate-900/50 border-slate-700 text-indigo-100' : 'bg-stone-50 border-stone-200 text-stone-600'}`}>
+                                                <div className="flex gap-2 items-center mb-2 text-xs font-bold uppercase tracking-wide opacity-50">
+                                                    <Icons.Sparkles className="w-3 h-3" /> Insight
+                                                </div>
+                                                {deepDiveText}
+                                            </div>
+                                        ) : (
+                                            <button 
+                                                onClick={handleDeepDive}
+                                                disabled={isDiving}
+                                                className={`w-full py-3 rounded-xl border-2 border-dashed flex items-center justify-center gap-2 text-sm font-medium transition-colors ${isSleepPhase ? 'border-slate-700 hover:border-indigo-500 text-slate-400' : 'border-stone-200 hover:border-stone-400 text-stone-500'}`}
+                                            >
+                                                {isDiving ? <Icons.Loader2 className="w-4 h-4"/> : <Icons.Sparkles className="w-4 h-4"/>}
+                                                {isDiving ? "Analyzing..." : "✨ Deep Dive (Expand)"}
+                                            </button>
+                                        )}
+
+                                        <button 
+                                            onClick={generateNewAffirmation}
+                                            className={`w-full py-3 rounded-xl font-medium text-sm transition-all text-white shadow-lg hover:shadow-xl hover:-translate-y-0.5 ${phaseData.btnColor} flex items-center justify-center gap-2`}
+                                        >
+                                            <Icons.RefreshCw className="w-4 h-4" />
+                                            Next Affirmation
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Controls */}
+                        <div className="mt-8 w-full max-w-xs mx-auto">
+                            <div className={`p-4 rounded-2xl border backdrop-blur-sm transition-colors ${isSleepPhase ? 'bg-slate-800/50 border-slate-700' : 'bg-white/50 border-white'}`}>
+                                <Toggle 
+                                    label="Bridge Mode (Ease-In)" 
+                                    active={bridgeMode} 
+                                    onToggle={() => setBridgeMode(!bridgeMode)} 
+                                />
+                                <div className={`text-xs mt-2 leading-relaxed ${textMutedClass}`}>
+                                    {bridgeMode ? "Using 'Aspiring' language to reduce resistance." : "Using 'Absolute' identity assertions."}
+                                </div>
+                            </div>
+                        </div>
+
+                    </main>
+
+                    {/* Personalize Modal */}
+                    {personalizeOpen && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in">
+                            <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6">
+                                <div className="flex justify-between items-center mb-4">
+                                    <h3 className="font-bold text-lg text-stone-800 flex items-center gap-2">
+                                        <Icons.Sparkles className="w-5 h-5 text-indigo-500" />
+                                        Mood Alchemist
+                                    </h3>
+                                    <button onClick={() => setPersonalizeOpen(false)} className="p-1 hover:bg-gray-100 rounded-full"><Icons.X className="w-5 h-5" /></button>
+                                </div>
+                                <p className="text-sm text-stone-500 mb-4">How are you feeling right now? Describe your struggle, and the AI will generate a custom protocol.</p>
+                                <textarea 
+                                    className="w-full p-3 rounded-lg border border-stone-200 text-stone-800 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none resize-none h-24 mb-4"
+                                    placeholder="e.g., I feel overwhelmed by my workload..."
+                                    value={moodInput}
+                                    onChange={(e) => setMoodInput(e.target.value)}
+                                />
+                                <button 
+                                    onClick={handlePersonalize}
+                                    disabled={isGenerating || !moodInput.trim()}
+                                    className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors disabled:opacity-50 flex justify-center items-center gap-2"
+                                >
+                                    {isGenerating ? <Icons.Loader2 className="w-4 h-4"/> : "Generate Protocol"}
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Phase Selector Modal */}
+                    {menuOpen && (
+                        <PhaseSelector 
+                            currentPhaseId={currentPhaseId}
+                            onSelect={(id) => {
+                                setCurrentPhaseId(id);
+                                setMenuOpen(false);
+                            }}
+                            onClose={() => setMenuOpen(false)}
+                        />
+                    )}
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
